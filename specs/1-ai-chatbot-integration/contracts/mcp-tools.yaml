@@ -1,0 +1,510 @@
+openapi: 3.0.3
+info:
+  title: MCP Tool Definitions
+  description: |
+    Model Context Protocol (MCP) tool specifications for AI-powered task management.
+    These tools are exposed via the Official MCP SDK and called by the OpenAI assistant
+    through function calling. All tools are stateless and query/modify data via Neon DB.
+  version: 1.0.0
+
+paths: {}  # MCP tools are not REST endpoints, documented as schemas below
+
+components:
+  schemas:
+    # Tool 1: add_task
+    AddTaskTool:
+      type: object
+      description: Creates a new task for the authenticated user
+      properties:
+        name:
+          type: string
+          const: "add_task"
+        description:
+          type: string
+          const: "Create a new task with a title and optional priority/tags"
+        inputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                title:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                    description:
+                      type: string
+                      const: "Task title (required, 1-255 characters)"
+                  required: [type, description]
+                priority:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                    enum:
+                      type: array
+                      items:
+                        type: string
+                      const: ["high", "medium", "low"]
+                    description:
+                      type: string
+                      const: "Task priority (optional, default: medium)"
+                  required: [type, enum, description]
+                tags:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "array"
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "string"
+                    description:
+                      type: string
+                      const: "Task tags for categorization (optional)"
+                  required: [type, items, description]
+              required: [title]
+            required: [type, properties, required]
+        outputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                title:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                priority:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                tags:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "array"
+                is_completed:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "boolean"
+                created_at:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                    format:
+                      type: string
+                      const: "date-time"
+      example:
+        name: "add_task"
+        description: "Create a new task with a title and optional priority/tags"
+        input: {"title": "Buy groceries", "priority": "high", "tags": ["personal", "shopping"]}
+        output: {"id": 42, "title": "Buy groceries", "priority": "high", "tags": ["personal", "shopping"], "is_completed": false, "created_at": "2025-12-28T10:00:00Z"}
+
+    # Tool 2: list_tasks
+    ListTasksTool:
+      type: object
+      description: Retrieves tasks for the authenticated user with optional filters
+      properties:
+        name:
+          type: string
+          const: "list_tasks"
+        description:
+          type: string
+          const: "List user's tasks with optional filtering by status, priority, or tags"
+        inputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                status:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                    enum:
+                      type: array
+                      items:
+                        type: string
+                      const: ["active", "completed", "all"]
+                    description:
+                      type: string
+                      const: "Filter by completion status (optional, default: all)"
+                priority:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                    enum:
+                      type: array
+                      items:
+                        type: string
+                      const: ["high", "medium", "low"]
+                    description:
+                      type: string
+                      const: "Filter by priority level (optional)"
+                tags:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "array"
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "string"
+                    description:
+                      type: string
+                      const: "Filter by tags (tasks must have ALL specified tags)"
+        outputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "array"
+            items:
+              type: object
+              properties:
+                type:
+                  type: string
+                  const: "object"
+                properties:
+                  type: object
+                  properties:
+                    id:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "integer"
+                    title:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "string"
+                    priority:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "string"
+                    tags:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "array"
+                    is_completed:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          const: "boolean"
+      example:
+        name: "list_tasks"
+        description: "List user's tasks with optional filtering by status, priority, or tags"
+        input: {"status": "active", "priority": "high"}
+        output: [{"id": 42, "title": "Buy groceries", "priority": "high", "tags": ["personal"], "is_completed": false}, {"id": 43, "title": "Prepare presentation", "priority": "high", "tags": ["work"], "is_completed": false}]
+
+    # Tool 3: complete_task
+    CompleteTaskTool:
+      type: object
+      description: Marks a task as completed
+      properties:
+        name:
+          type: string
+          const: "complete_task"
+        description:
+          type: string
+          const: "Mark a specific task as completed by ID"
+        inputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                task_id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                    description:
+                      type: string
+                      const: "ID of the task to complete"
+              required: [task_id]
+            required: [type, properties, required]
+        outputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                title:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                is_completed:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "boolean"
+                    const:
+                      type: boolean
+                      const: true
+      example:
+        name: "complete_task"
+        description: "Mark a specific task as completed by ID"
+        input: {"task_id": 42}
+        output: {"id": 42, "title": "Buy groceries", "is_completed": true}
+
+    # Tool 4: update_task
+    UpdateTaskTool:
+      type: object
+      description: Updates task fields (title, priority, tags)
+      properties:
+        name:
+          type: string
+          const: "update_task"
+        description:
+          type: string
+          const: "Update task title, priority, or tags by ID"
+        inputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                task_id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                    description:
+                      type: string
+                      const: "ID of the task to update"
+                updates:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "object"
+                    properties:
+                      type: object
+                      properties:
+                        title:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                              const: "string"
+                        priority:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                              const: "string"
+                        tags:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                              const: "array"
+                    description:
+                      type: string
+                      const: "Object containing fields to update (at least one required)"
+              required: [task_id, updates]
+            required: [type, properties, required]
+        outputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                title:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                priority:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+                tags:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "array"
+      example:
+        name: "update_task"
+        description: "Update task title, priority, or tags by ID"
+        input: {"task_id": 42, "updates": {"title": "Buy groceries and prepare dinner", "priority": "medium"}}
+        output: {"id": 42, "title": "Buy groceries and prepare dinner", "priority": "medium", "tags": ["personal", "shopping"]}
+
+    # Tool 5: delete_task
+    DeleteTaskTool:
+      type: object
+      description: Permanently deletes a task
+      properties:
+        name:
+          type: string
+          const: "delete_task"
+        description:
+          type: string
+          const: "Permanently delete a task by ID"
+        inputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                task_id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                    description:
+                      type: string
+                      const: "ID of the task to delete"
+              required: [task_id]
+            required: [type, properties, required]
+        outputSchema:
+          type: object
+          properties:
+            type:
+              type: string
+              const: "object"
+            properties:
+              type: object
+              properties:
+                success:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "boolean"
+                task_id:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "integer"
+                message:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: "string"
+      example:
+        name: "delete_task"
+        description: "Permanently delete a task by ID"
+        input: {"task_id": 42}
+        output: {"success": true, "task_id": 42, "message": "Task deleted successfully"}
+
+# MCP Tool Implementation Notes
+x-implementation-notes:
+  stateless-requirement: |
+    All MCP tools MUST be stateless per constitutional requirement (Principle V).
+    Each tool call contains complete context (user_id extracted from JWT) and
+    queries/modifies state exclusively through Neon DB. No server-side sessions.
+
+  error-handling: |
+    Tools should return structured error responses for:
+    - Task not found (404)
+    - Unauthorized access (403) - user trying to modify another user's task
+    - Validation errors (400) - invalid priority, empty title, etc.
+    - Database errors (500) - connection failures, constraint violations
+
+  authentication: |
+    User identity extracted from JWT token in the chat endpoint.
+    MCP tools receive user_id as context parameter (not in tool input schema).
+    Tools verify ownership before modifying/deleting tasks.
+
+  openai-function-mapping: |
+    These MCP tool schemas map to OpenAI function definitions as follows:
+    - MCP "name" → OpenAI "name"
+    - MCP "description" → OpenAI "description"
+    - MCP "inputSchema" → OpenAI "parameters"
+    - MCP "outputSchema" → Not sent to OpenAI, used for validation
+
+  tool-execution-flow: |
+    1. User sends message to POST /api/chat/message
+    2. Backend calls OpenAI Chat Completion API with functions definitions
+    3. OpenAI responds with function_call if tool execution needed
+    4. Backend executes MCP tool via Official SDK
+    5. Backend sends tool result back to OpenAI
+    6. OpenAI generates natural language response
+    7. Both user message and AI response persisted to DB
+    8. AI response returned to user

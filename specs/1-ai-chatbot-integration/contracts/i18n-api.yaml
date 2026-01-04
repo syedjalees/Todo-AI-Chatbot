@@ -1,0 +1,321 @@
+openapi: 3.0.3
+info:
+  title: Internationalization (i18n) API
+  description: Language preference and translation management for English/Urdu support
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000/api
+    description: Local development server
+  - url: https://api.taskflow.app/api
+    description: Production server
+
+paths:
+  /language/preference:
+    get:
+      summary: Get user's language preference
+      description: |
+        Retrieve the authenticated user's saved language preference (EN or UR).
+        Returns default 'en' if no preference has been set.
+      operationId: getLanguagePreference
+      tags:
+        - Language
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Language preference retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: integer
+                    description: User identifier
+                    example: 1
+                  language_code:
+                    type: string
+                    enum: [en, ur]
+                    description: Current language preference
+                    example: "en"
+                  updated_at:
+                    type: string
+                    format: date-time
+                    description: When preference was last changed
+                    example: "2025-12-28T10:00:00Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      summary: Update user's language preference
+      description: |
+        Set the authenticated user's language preference. This affects:
+        - UI labels and messages in frontend
+        - AI assistant personality and response language
+        - New conversation language context
+      operationId: updateLanguagePreference
+      tags:
+        - Language
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - language_code
+              properties:
+                language_code:
+                  type: string
+                  enum: [en, ur]
+                  description: Desired language (en=English, ur=Urdu)
+                  example: "ur"
+      responses:
+        '200':
+          description: Language preference updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: integer
+                    description: User identifier
+                    example: 1
+                  language_code:
+                    type: string
+                    enum: [en, ur]
+                    description: Updated language preference
+                    example: "ur"
+                  updated_at:
+                    type: string
+                    format: date-time
+                    description: Timestamp of this update
+                    example: "2025-12-28T11:00:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /language/translations/{locale}:
+    get:
+      summary: Get UI translations for a locale
+      description: |
+        Retrieve all UI translation strings for the specified locale (en or ur).
+        Used by frontend to render localized labels, buttons, messages, etc.
+
+        Note: This endpoint may be replaced by static JSON files served from
+        frontend/src/locales/ in final implementation.
+      operationId: getTranslations
+      tags:
+        - Language
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          description: Language locale code
+          schema:
+            type: string
+            enum: [en, ur]
+            example: "en"
+      responses:
+        '200':
+          description: Translations retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  locale:
+                    type: string
+                    enum: [en, ur]
+                    description: Locale code
+                    example: "en"
+                  translations:
+                    type: object
+                    description: Key-value pairs of translation strings
+                    additionalProperties:
+                      type: string
+                    example:
+                      dashboard.title: "Dashboard"
+                      dashboard.tasks.total: "Total Tasks"
+                      dashboard.tasks.active: "Active"
+                      dashboard.tasks.completed: "Completed"
+                      dashboard.filters.priority: "Priority"
+                      dashboard.filters.status: "Status"
+                      dashboard.filters.tags: "Tags"
+                      chat.placeholder: "Type your message..."
+                      chat.send: "Send"
+                      tasks.add: "Add Task"
+                      tasks.delete: "Delete"
+                      tasks.complete: "Mark Complete"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from /api/auth/token endpoint
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Invalid language code. Must be 'en' or 'ur'."
+
+    Unauthorized:
+      description: Authentication required or JWT token invalid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Not authenticated"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Translations not found for locale 'ur'"
+
+    InternalServerError:
+      description: Server error occurred
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "An unexpected error occurred"
+
+x-translation-keys:
+  description: |
+    Comprehensive list of translation keys required for Phase III features.
+    These keys should be present in both en.json and ur.json translation files.
+
+  common:
+    - "common.loading": Loading indicator text
+    - "common.error": Generic error message
+    - "common.success": Generic success message
+    - "common.cancel": Cancel button
+    - "common.save": Save button
+    - "common.delete": Delete button
+    - "common.edit": Edit button
+
+  dashboard:
+    - "dashboard.title": Main dashboard heading
+    - "dashboard.tasks.total": Total tasks count label
+    - "dashboard.tasks.active": Active tasks count label
+    - "dashboard.tasks.completed": Completed tasks count label
+    - "dashboard.filters.priority": Priority filter label
+    - "dashboard.filters.status": Status filter label
+    - "dashboard.filters.tags": Tags filter label
+    - "dashboard.filters.all": "All" filter option
+    - "dashboard.filters.high": High priority option
+    - "dashboard.filters.medium": Medium priority option
+    - "dashboard.filters.low": Low priority option
+    - "dashboard.filters.active": Active status option
+    - "dashboard.filters.completed": Completed status option
+    - "dashboard.empty": Empty state message
+
+  chat:
+    - "chat.title": Chat interface heading
+    - "chat.placeholder": Message input placeholder
+    - "chat.send": Send button text
+    - "chat.thinking": AI thinking indicator
+    - "chat.error": Chat error message
+    - "chat.history": Conversation history label
+    - "chat.newConversation": New conversation button
+
+  tasks:
+    - "tasks.add": Add task button
+    - "tasks.title": Task title label
+    - "tasks.priority": Task priority label
+    - "tasks.tags": Task tags label
+    - "tasks.complete": Mark complete button
+    - "tasks.uncomplete": Mark incomplete button
+    - "tasks.delete.confirm": Delete confirmation message
+    - "tasks.created": Task created success message
+    - "tasks.updated": Task updated success message
+    - "tasks.deleted": Task deleted success message
+
+  language:
+    - "language.switcher": Language switcher label
+    - "language.english": English option
+    - "language.urdu": Urdu option
+    - "language.changed": Language changed notification
+
+  ai-personality-prompts:
+    description: |
+      System prompts for AI personality adaptation based on language.
+      These are used by the backend when calling OpenAI API.
+
+    english:
+      system_prompt: |
+        You are a helpful task management assistant. You communicate concisely
+        and professionally in English. Help users manage their tasks through
+        natural conversation. You can add, list, complete, update, and delete tasks.
+        Always confirm actions clearly and ask for clarification when needed.
+
+    urdu:
+      system_prompt: |
+        آپ ایک مددگار ٹاسک مینجمنٹ اسسٹنٹ ہیں۔ آپ اردو میں شائستہ اور واضح انداز میں
+        بات کرتے ہیں۔ صارفین کو ان کے کاموں کو منظم کرنے میں مدد کریں۔ آپ کام شامل،
+        فہرست بنا، مکمل، اپ ڈیٹ، اور حذف کر سکتے ہیں۔ ہمیشہ اعمال کی تصدیق کریں اور
+        جب ضرورت ہو تو وضاحت طلب کریں۔
+
+x-implementation-notes:
+  frontend-i18n:
+    library: "next-intl"
+    approach: |
+      - Use next-intl for Next.js 14 App Router
+      - Translation files: frontend/src/locales/{en,ur}.json
+      - Language provider wraps app layout
+      - Language switcher component in header/sidebar
+      - Translations loaded server-side for initial render
+
+  ai-personality-adaptation:
+    approach: |
+      - Language preference retrieved from LanguagePreference table
+      - System prompt selected based on language (en vs ur prompts)
+      - AI responses generated in user's preferred language
+      - Conversation language stored in Conversation.language field
+
+  persistence:
+    - Language preference stored in LanguagePreference table (user_id PK)
+    - Default language: 'en' for new users
+    - Language can be changed mid-session; takes effect immediately
+    - Existing conversations retain their original language context
+
+  validation:
+    - Only 'en' and 'ur' language codes accepted
+    - Invalid codes return 400 Bad Request
+    - Language preference created on first PUT if not exists

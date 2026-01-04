@@ -1,0 +1,64 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "success": "Success!",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "tasks": {
+      "total": "Total Tasks",
+      "active": "Active",
+      "completed": "Completed"
+    },
+    "filters": {
+      "priority": "Priority",
+      "status": "Status",
+      "tags": "Tags",
+      "all": "All",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "active": "Active",
+      "completed": "Completed"
+    },
+    "empty": "No tasks match your filters"
+  },
+  "chat": {
+    "title": "Chat with AI",
+    "placeholder": "Type your message...",
+    "send": "Send",
+    "thinking": "AI is thinking...",
+    "error": "Failed to send message. Please try again.",
+    "history": "Conversation History",
+    "newConversation": "New Conversation"
+  },
+  "tasks": {
+    "add": "Add Task",
+    "title": "Task Title",
+    "priority": "Priority",
+    "tags": "Tags",
+    "complete": "Mark Complete",
+    "uncomplete": "Mark Incomplete",
+    "delete": {
+      "confirm": "Are you sure you want to delete this task?"
+    },
+    "created": "Task created successfully",
+    "updated": "Task updated successfully",
+    "deleted": "Task deleted successfully"
+  },
+  "language": {
+    "switcher": "Language",
+    "english": "English",
+    "urdu": "اردو",
+    "changed": "Language changed successfully"
+  },
+  "floatingBot": {
+    "greeting": "Hi! I'm your TaskBot. Click me to chat!",
+    "greeting_urdu": "ہیلو! میں آپ کا ٹاسک بوٹ. مجھے چیت کرنے کے لیے کلک کریں!"
+  }
+}

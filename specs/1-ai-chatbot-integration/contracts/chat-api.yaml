@@ -1,0 +1,359 @@
+openapi: 3.0.3
+info:
+  title: Chat API
+  description: Conversational interface for AI-powered task management
+  version: 1.0.0
+  contact:
+    name: Todo AI Chatbot Team
+
+servers:
+  - url: http://localhost:8000/api
+    description: Local development server
+  - url: https://api.taskflow.app/api
+    description: Production server
+
+paths:
+  /chat/message:
+    post:
+      summary: Send chat message and receive AI response
+      description: |
+        User sends a natural language message to the AI assistant. The AI processes
+        the message, executes MCP tools if needed (add_task, list_tasks, etc.), and
+        returns a response. Both user message and AI response are persisted to the database.
+      operationId: sendChatMessage
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                message:
+                  type: string
+                  description: User's natural language message
+                  example: "Add a task to buy groceries tomorrow"
+                  minLength: 1
+                  maxLength: 2000
+                conversation_id:
+                  type: integer
+                  description: Optional conversation ID to continue existing conversation. If not provided, creates new conversation.
+                  example: 123
+                  nullable: true
+      responses:
+        '200':
+          description: AI response generated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation_id:
+                    type: integer
+                    description: Conversation ID (new or existing)
+                    example: 123
+                  user_message_id:
+                    type: integer
+                    description: ID of the user's message
+                    example: 456
+                  assistant_message_id:
+                    type: integer
+                    description: ID of the AI assistant's response
+                    example: 457
+                  assistant_response:
+                    type: string
+                    description: AI assistant's natural language response
+                    example: "I've added 'buy groceries tomorrow' to your task list!"
+                  tools_executed:
+                    type: array
+                    description: List of MCP tools that were executed
+                    items:
+                      type: string
+                      enum: [add_task, list_tasks, complete_task, update_task, delete_task]
+                    example: ["add_task"]
+                  timestamp:
+                    type: string
+                    format: date-time
+                    description: Response timestamp
+                    example: "2025-12-28T10:30:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /chat/history:
+    get:
+      summary: Retrieve chat message history
+      description: |
+        Get paginated chat history for a specific conversation. Returns messages
+        in chronological order (oldest first) with sender information.
+      operationId: getChatHistory
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: conversation_id
+          in: query
+          required: true
+          description: Conversation ID to retrieve messages from
+          schema:
+            type: integer
+            example: 123
+        - name: limit
+          in: query
+          required: false
+          description: Number of messages to return (default 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          description: Number of messages to skip for pagination
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Chat history retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation_id:
+                    type: integer
+                    example: 123
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+                  total:
+                    type: integer
+                    description: Total number of messages in conversation
+                    example: 150
+                  limit:
+                    type: integer
+                    example: 50
+                  offset:
+                    type: integer
+                    example: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /chat/conversations:
+    get:
+      summary: List user's conversations
+      description: |
+        Get all conversations for the authenticated user, ordered by most recent activity.
+        Useful for displaying conversation history sidebar.
+      operationId: listConversations
+      tags:
+        - Chat
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Number of conversations to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: Number of conversations to skip for pagination
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Conversations retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+                  total:
+                    type: integer
+                    description: Total number of user's conversations
+                    example: 45
+                  limit:
+                    type: integer
+                    example: 20
+                  offset:
+                    type: integer
+                    example: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from /api/auth/token endpoint
+
+  schemas:
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique message identifier
+          example: 456
+        conversation_id:
+          type: integer
+          description: Parent conversation ID
+          example: 123
+        sender_type:
+          type: string
+          enum: [user, assistant]
+          description: Who sent the message
+          example: "user"
+        content:
+          type: string
+          description: Message text content
+          example: "Add a task to buy groceries"
+        language:
+          type: string
+          enum: [en, ur]
+          description: Message language
+          example: "en"
+        timestamp:
+          type: string
+          format: date-time
+          description: When message was created
+          example: "2025-12-28T10:30:00Z"
+        metadata:
+          type: object
+          nullable: true
+          description: Optional metadata (AI model version, tokens, etc.)
+          additionalProperties: true
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique conversation identifier
+          example: 123
+        user_id:
+          type: integer
+          description: Owner user ID
+          example: 1
+        title:
+          type: string
+          nullable: true
+          description: Optional conversation title/summary
+          example: "Task management discussion"
+        language:
+          type: string
+          enum: [en, ur]
+          description: Conversation language context
+          example: "en"
+        message_count:
+          type: integer
+          description: Total messages in conversation
+          example: 24
+        created_at:
+          type: string
+          format: date-time
+          description: Conversation creation time
+          example: "2025-12-28T09:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Last message timestamp
+          example: "2025-12-28T10:30:00Z"
+        preview:
+          type: string
+          nullable: true
+          description: Preview of last message (first 100 chars)
+          example: "I've added the task to your list..."
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Message cannot be empty"
+
+    Unauthorized:
+      description: Authentication required or JWT token invalid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Not authenticated"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Conversation not found"
+
+    RateLimitExceeded:
+      description: Too many requests (rate limit exceeded)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Rate limit exceeded. Try again in 60 seconds."
+
+    InternalServerError:
+      description: Server error occurred
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "An unexpected error occurred"
